@@ -155,6 +155,7 @@ class Grid {
   private hit = false;
   private drag: 'cell' | 'row' | 'col' | null = null;
   private resize: { axis: 'col' | 'row'; index: number; start: number; origin: number } | null = null;
+  private editor: HTMLTextAreaElement | null = null;
   private pointer = { x: 0, y: 0 };
   private dragRaf = 0;
   private dataCols = 0;
@@ -174,11 +175,11 @@ class Grid {
   onFilterClick: (col: number, x: number, y: number) => void = () => {};
   onFilterChange: (visible: number, total: number, active: boolean) => void = () => {};
 
-  constructor(private scroller: HTMLElement, gridBox: HTMLElement) {
+  constructor(private scroller: HTMLElement, private gridBox: HTMLElement) {
     gridBox.append(this.canvas, scroller);
     scroller.append(this.spacer);
     scroller.tabIndex = 0;
-    scroller.addEventListener('scroll', this.schedule);
+    scroller.addEventListener('scroll', this.onScroll);
     scroller.addEventListener('mousedown', this.onMouseDown);
     scroller.addEventListener('mousemove', this.onHover);
     scroller.addEventListener('mouseleave', this.onLeave);
@@ -188,6 +189,11 @@ class Grid {
     this.readColors();
   }
 
+  private onScroll = () => {
+    if (this.editor) this.closeEditor(false);
+    this.schedule();
+  };
+
   readColors() {
     for (const k of ['grid-bg', 'grid-line', 'grid-head', 'grid-head-text', 'grid-text', 'accent', 'accent-soft', 'grid-hit', 'grid-range']) {
       this.colors[k] = cssVar(`--${k}`);
@@ -196,6 +202,7 @@ class Grid {
   }
 
   setSheet(sheet: SheetData) {
+    this.closeEditor(false);
     this.sheet = sheet;
     this.dataCols = sheet.rows.reduce((m, row) => Math.max(m, row.length), 0);
     this.nRows = sheet.rows.length + EXTRA_ROWS;
@@ -456,6 +463,7 @@ class Grid {
 
   /** 以 anchor（相对表格左上角的像素坐标）为中心缩放，指针下的单元格保持不动 */
   setZoom(z: number, anchor = { x: 0, y: 0 }) {
+    this.closeEditor(false);
     const s = this.scroller;
     const lx = (s.scrollLeft + anchor.x) / this.z;
     const ly = (s.scrollTop + anchor.y) / this.z;
@@ -483,9 +491,68 @@ class Grid {
   };
 
   destroy() {
+    this.closeEditor(false);
     cancelAnimationFrame(this.raf);
     cancelAnimationFrame(this.dragRaf);
     this.onMouseUp();
+  }
+
+  /** 双击单元格或按 F2：在单元格上方叠一层只读文本框，方便自由拖选和复制局部内容 */
+  openCellEditor(r = this.sel.r, c = this.sel.c) {
+    this.closeEditor(false);
+    const m = this.covered.get(this.key(r, c));
+    if (m) ({ r, c } = m.s);
+    const t = this.text(r, c);
+    if (!t) return;
+    this.ensureVisible(r, c);
+
+    const z = this.z;
+    const x = (this.rowNumW + this.colX[c] - this.scroller.scrollLeft / z) * z;
+    const y = (HEAD_H + this.rowY[r] - this.scroller.scrollTop / z) * z;
+    const cellW = (this.colX[(m?.e.c ?? c) + 1] - this.colX[c]) * z;
+    const cellH = (this.rowY[(m?.e.r ?? r) + 1] - this.rowY[r]) * z;
+
+    const ta = el('textarea', 'cell-editor') as HTMLTextAreaElement;
+    ta.readOnly = true;
+    ta.spellcheck = false;
+    ta.value = t;
+    const maxW = Math.max(180, this.gridBox.clientWidth - 20);
+    const maxH = Math.max(80, Math.min(360, this.gridBox.clientHeight - 20));
+    const width = Math.min(maxW, Math.max(cellW, 240));
+    ta.style.width = `${width}px`;
+    ta.style.height = 'auto';
+    this.gridBox.append(ta);
+    const height = Math.min(maxH, Math.max(cellH, ta.scrollHeight + 4));
+    const left = Math.max(4, Math.min(x, this.gridBox.clientWidth - width - 4));
+    const top = Math.max(4, Math.min(y, this.gridBox.clientHeight - height - 4));
+    ta.style.left = `${left}px`;
+    ta.style.top = `${top}px`;
+    ta.style.height = `${height}px`;
+
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closeEditor(true);
+        return;
+      }
+      e.stopPropagation();
+    });
+    ta.addEventListener('copy', () => {
+      if (ta.selectionStart !== ta.selectionEnd) this.onCopy(1, 1);
+    });
+    ta.addEventListener('blur', () => this.closeEditor(false));
+
+    this.editor = ta;
+    ta.focus();
+    ta.setSelectionRange(0, 0);
+  }
+
+  private closeEditor(refocus: boolean) {
+    const ta = this.editor;
+    if (!ta) return;
+    this.editor = null;
+    ta.remove();
+    if (refocus) this.scroller.focus({ preventScroll: true });
   }
 
   // ---------- 选择与导航 ----------
@@ -664,14 +731,22 @@ class Grid {
 
   private onDblClick = (e: MouseEvent) => {
     const div = this.hitDivider(e.clientX, e.clientY);
-    if (!div) return;
-    e.preventDefault();
-    if (div.axis === 'col') this.autoFitCol(div.index);
-    else this.autoFitRow(div.index);
+    if (div) {
+      e.preventDefault();
+      if (div.axis === 'col') this.autoFitCol(div.index);
+      else this.autoFitRow(div.index);
+      return;
+    }
+    const { zone, r, c } = this.locate(e.clientX, e.clientY);
+    if (zone === 'cell') {
+      e.preventDefault();
+      this.openCellEditor(r, c);
+    }
   };
 
   private onMouseDown = (e: MouseEvent) => {
     if (e.button !== 0) return;
+    this.closeEditor(false);
     const rect = this.scroller.getBoundingClientRect();
     if (e.clientX - rect.left > this.scroller.clientWidth || e.clientY - rect.top > this.scroller.clientHeight) return; // 点在滚动条上
     const div = this.hitDivider(e.clientX, e.clientY);
@@ -783,6 +858,11 @@ class Grid {
     if (mod && e.key.toLowerCase() === 'a') {
       e.preventDefault();
       this.selectAll();
+      return;
+    }
+    if (e.key === 'F2') {
+      e.preventDefault();
+      this.openCellEditor(r, c);
       return;
     }
     if (e.key === 'Escape' && (this.end.r !== r || this.end.c !== c)) {

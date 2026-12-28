@@ -730,6 +730,23 @@ section.docx p { min-height: 1lh; }
 .sheet-grid { position: relative; flex: 1; min-height: 0; }
 .sheet-grid canvas { position: absolute; left: 0; top: 0; }
 .sheet-scroll { position: absolute; inset: 0; overflow: auto; outline: none; }
+.cell-editor {
+  position: absolute;
+  z-index: 7;
+  margin: 0;
+  padding: 5px 7px;
+  border: 2px solid var(--primary);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  resize: none;
+  outline: none;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 
 /* 列筛选菜单，见 sheet-filter.ts */
 .filter-menu {
