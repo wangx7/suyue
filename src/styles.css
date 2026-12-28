@@ -313,6 +313,43 @@ html.calm .fab:not(:focus-within) { opacity: 0; pointer-events: none; }
 .message h1 { margin: 0 0 8px; color: var(--text); font-size: 17px; font-weight: 600; }
 .message p { margin: 0 0 20px; color: var(--text-gray); font-size: 13.5px; word-break: break-word; }
 
+/* 加密文档解锁 */
+.unlock { width: min(360px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.unlock-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--thead-bg);
+  color: var(--text-2);
+}
+.unlock-icon svg { width: 22px; height: 22px; }
+.unlock h1 { margin: 0 0 6px; color: var(--text); font-size: 17px; font-weight: 600; }
+.unlock-desc { margin: 0 0 8px; color: var(--text-gray); font-size: 13px; word-break: break-word; }
+.unlock-hint { margin: 0 0 16px; padding: 4px 10px; border-radius: 6px; background: var(--thead-bg); color: var(--text-2); font-size: 12.5px; word-break: break-word; }
+.unlock-form { width: 100%; display: flex; gap: 8px; margin-top: 10px; }
+.unlock-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.unlock-input:focus { border-color: var(--primary); }
+.unlock-input:disabled { opacity: 0.6; }
+.unlock-btn { flex: none; padding: 0 20px; }
+.unlock-btn:disabled { opacity: 0.6; cursor: default; }
+.unlock-err { margin: 10px 0 0; color: var(--danger); font-size: 12.5px; }
+.unlock-err[hidden] { display: none; }
+
 .recent-list { list-style: none; margin: 0; padding: 0; }
 .recent-item { display: flex; align-items: center; border-radius: 8px; transition: background 0.15s; }
 .recent-item:hover { background: var(--btn-bg-hover); }

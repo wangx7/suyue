@@ -24,6 +24,7 @@
     "word",
     "excel",
     "xlsx",
+    "numbers",
     "csv",
     "markdown",
     "pptx",
@@ -59,7 +60,8 @@
           { "filenamePattern": "*.xlsm" },
           { "filenamePattern": "*.xlsb" },
           { "filenamePattern": "*.xls" },
-          { "filenamePattern": "*.ods" }
+          { "filenamePattern": "*.ods" },
+          { "filenamePattern": "*.numbers" }
         ]
       },
       {

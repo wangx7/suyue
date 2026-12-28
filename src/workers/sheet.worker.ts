@@ -84,6 +84,17 @@ ctx.onmessage = (e) => {
     if (!names.length) names = wb.SheetNames;
     ctx.postMessage({ ok: true, sheets: names.map((n) => toSheet(n, wb.Sheets[n])) });
   } catch (err) {
-    ctx.postMessage({ ok: false, error: err instanceof Error ? err.message : String(err) });
+    const raw = err instanceof Error ? err.message : String(err);
+    const error =
+      raw === 'Pages documents are not supported'
+        ? '这是 Pages 文稿，暂不支持作为表格打开'
+        : raw === 'Keynote presentations are not supported'
+          ? '这是 Keynote 演示文稿，暂不支持作为表格打开'
+          : raw === 'Empty NUMBERS file'
+            ? '这个 Numbers 文件中没有工作表'
+            : raw === 'Unsupported password protection'
+              ? '表格已加密，未能完成解密'
+              : raw;
+    ctx.postMessage({ ok: false, error });
   }
 };

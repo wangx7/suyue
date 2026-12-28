@@ -3,7 +3,7 @@ import { cssVar, el } from '../ui';
 import { showFilterMenu } from './sheet-filter';
 import type { CellRange, SheetData, SheetWorkerResponse } from './sheet-types';
 import workerUrl from '../workers/sheet.worker.ts?worker&url';
-import type { Renderer } from './types';
+import type { Renderer, Viewer, ViewerContext } from './types';
 
 const ROW_H = 24;
 const HEAD_H = 24;
@@ -805,8 +805,21 @@ class Grid {
   }
 }
 
-export const renderSheet: Renderer = async (data, { host, shell, name, saved }) => {
-  const sheets = await parseInWorker(data, name);
+function isPossibleNumbers(name: string, buf: ArrayBuffer): boolean {
+  if (buf.byteLength < 4) return false;
+  const b = new Uint8Array(buf, 0, 4);
+  if (b[0] !== 0x50 || b[1] !== 0x4b || (b[2] !== 0x03 && b[2] !== 0x05)) return false;
+  if (/\.numbers$/i.test(name)) return true;
+  const len = Math.min(buf.byteLength, 128 * 1024);
+  const dec = new TextDecoder('latin1');
+  const head = dec.decode(new Uint8Array(buf, 0, len));
+  if (head.includes('.iwpv2') || head.includes('Index/Document.iwa') || head.includes('Index.zip')) return true;
+  if (buf.byteLength <= len) return false;
+  const tail = dec.decode(new Uint8Array(buf, buf.byteLength - len, len));
+  return tail.includes('.iwpv2') || tail.includes('Index/Document.iwa') || tail.includes('Index.zip');
+}
+
+function mountSheet(sheets: SheetData[], scroller: HTMLElement, { host, shell, saved }: ViewerContext): Viewer {
   if (!sheets.length) throw new Error('表格中没有工作表');
 
   const view = el('div', 'sheet-view');
@@ -830,7 +843,6 @@ export const renderSheet: Renderer = async (data, { host, shell, name, saved }) 
   panel.hidden = true;
 
   const gridBox = el('div', 'sheet-grid');
-  const scroller = el('div', 'sheet-scroll');
   view.append(bar, gridBox, panel);
   host.append(view);
 
@@ -938,4 +950,101 @@ export const renderSheet: Renderer = async (data, { host, shell, name, saved }) 
       grid.destroy();
     },
   };
+}
+
+export const renderSheet: Renderer = async (data, ctx) => {
+  const { host, shell, name } = ctx;
+  let source = data;
+
+  if (isPossibleNumbers(name, data)) {
+    const { inspectNumbers } = await import('./numbers-crypto');
+    const info = await inspectNumbers(name, data);
+    if (info.kind === 'ready') {
+      source = info.buf;
+    } else if (info.kind === 'encrypted') {
+      const scroller = el('div', 'sheet-scroll');
+      let active: Viewer | null = null;
+      let destroyed = false;
+      let busy = false;
+
+      const wrap = el('div', 'center');
+      const box = el('div', 'unlock');
+      const badge = el('div', 'unlock-icon');
+      badge.append(icon('lock'));
+      const title = el('h1', '', '输入密码以打开');
+      const desc = el('p', 'unlock-desc', `「${name}」已加密，仅在本地解密`);
+      const form = el('form', 'unlock-form');
+      const input = el('input', 'unlock-input');
+      input.type = 'password';
+      input.placeholder = '输入密码';
+      input.autocomplete = 'off';
+      const submit = el('button', 'btn unlock-btn', '打开');
+      submit.type = 'submit';
+      form.append(input, submit);
+      const errEl = el('p', 'unlock-err');
+      errEl.hidden = true;
+
+      box.append(badge, title, desc);
+      if (info.hint) box.append(el('p', 'unlock-hint', `密码提示：${info.hint}`));
+      box.append(form, errEl);
+      wrap.append(box);
+      host.append(wrap);
+
+      shell.setOutline(null, undefined, '解锁后显示工作表');
+      requestAnimationFrame(() => !destroyed && input.focus());
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (busy || destroyed) return;
+        busy = true;
+        errEl.hidden = true;
+        input.disabled = true;
+        submit.disabled = true;
+        submit.textContent = '正在解密…';
+        try {
+          const plain = await info.decrypt(input.value);
+          if (destroyed) return;
+          submit.textContent = '正在解析…';
+          const sheets = await parseInWorker(plain, name);
+          if (destroyed) return;
+          input.value = '';
+          host.replaceChildren();
+          active = mountSheet(sheets, scroller, ctx);
+          shell.setZoom(active.zoom?.get() ?? null);
+          shell.watchScroll(scroller);
+        } catch (err) {
+          if (destroyed) return;
+          errEl.textContent = err instanceof Error ? err.message : String(err);
+          errEl.hidden = false;
+          input.disabled = false;
+          submit.disabled = false;
+          submit.textContent = '打开';
+          input.focus();
+          input.select();
+        } finally {
+          busy = false;
+        }
+      });
+
+      return {
+        scroller,
+        get zoom() {
+          return active?.zoom;
+        },
+        get openSearch() {
+          return active?.openSearch;
+        },
+        state: () => active?.state?.() ?? ctx.saved,
+        onTheme: (dark) => active?.onTheme?.(dark),
+        destroy() {
+          destroyed = true;
+          active?.destroy();
+          active = null;
+        },
+      };
+    }
+  }
+
+  const sheets = await parseInWorker(source, name);
+  return mountSheet(sheets, el('div', 'sheet-scroll'), ctx);
 };

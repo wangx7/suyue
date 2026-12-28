@@ -25,6 +25,7 @@ const ACCEPT: Record<string, string[]> = {
   'application/vnd.ms-excel.sheet.binary.macroEnabled.12': ['.xlsb'],
   'application/vnd.ms-excel': ['.xls'],
   'application/vnd.oasis.opendocument.spreadsheet': ['.ods'],
+  'application/vnd.apple.numbers': ['.numbers'],
   'text/csv': ['.csv'],
   'text/tab-separated-values': ['.tsv'],
   'text/markdown': MD_EXTS.map((e) => `.${e}`),
@@ -140,7 +141,7 @@ async function showHome() {
   home.append(
     el('h1', 'home-name', APP_NAME),
     button('选择文件', '⌘/Ctrl + O', pickFile),
-    el('p', 'home-hint', '或拖入 Word、Excel、PPT、电子书、CSV、Markdown 文件'),
+    el('p', 'home-hint', '或拖入 Word、Excel、Numbers、PPT、电子书、CSV、Markdown 文件'),
   );
   center(home, el('p', 'home-foot', '文件只在本地解析，不会上传'));
   const items = (await listRecent()).slice(0, 8);
@@ -248,11 +249,21 @@ async function openFile(file: File, handle?: FileSystemFileHandle, replaces?: st
   }
 }
 
+async function openNumbersDir(dir: FileSystemDirectoryHandle, replaces?: string) {
+  try {
+    const { packNumbersDirectory } = await import('./renderers/numbers-crypto');
+    const buf = await packNumbersDirectory(dir);
+    await openBuffer(buf, dir.name, `d:${dir.name}`, { recent: { handle: dir }, replaces });
+  } catch (err) {
+    showError('读取 Numbers 软件包失败', err instanceof Error ? err.message : String(err));
+  }
+}
+
 /** 优先用系统文件选择器拿到句柄，这样“最近打开”可以直接再次打开 */
 async function pickFile() {
   if (!window.showOpenFilePicker) return fileInput.click();
   try {
-    const [handle] = await window.showOpenFilePicker({ types: [{ description: 'Word / Excel / PPT / PDF / EPUB / CSV / Markdown', accept: ACCEPT }] });
+    const [handle] = await window.showOpenFilePicker({ types: [{ description: 'Word / Excel / Numbers / PPT / PDF / EPUB / CSV / Markdown', accept: ACCEPT }] });
     await openFile(await handle.getFile(), handle);
   } catch (err) {
     if ((err as DOMException).name !== 'AbortError') fileInput.click();
@@ -267,7 +278,8 @@ async function openRecent(item: RecentItem) {
     const granted =
       (await h.queryPermission?.({ mode: 'read' })) === 'granted' || (await h.requestPermission?.({ mode: 'read' })) === 'granted';
     if (!granted) return shell.hud('没有获得读取权限', 1600);
-    await openFile(await h.getFile(), h, item.id);
+    if (h.kind === 'directory') await openNumbersDir(h as FileSystemDirectoryHandle, item.id);
+    else await openFile(await (h as FileSystemFileHandle).getFile(), h as FileSystemFileHandle, item.id);
   } catch {
     shell.hud('文件已移动或删除', 1600);
     await removeRecent(item.id);
@@ -399,19 +411,37 @@ window.addEventListener('drop', async (e) => {
   e.preventDefault();
   dragDepth = 0;
   dropOverlay.classList.remove('show');
+  const item = e.dataTransfer?.items[0];
   const file = e.dataTransfer?.files[0];
-  // 句柄必须在 drop 事件内同步发起获取，之后 DataTransfer 就失效了
-  const handlePromise = e.dataTransfer?.items[0]?.getAsFileSystemHandle?.();
-  if (!file) return;
+  // 句柄和 Entry 必须在 drop 事件内同步发起获取，之后 DataTransfer 就失效了
+  const handlePromise = item?.getAsFileSystemHandle?.();
+  const entry = item?.webkitGetAsEntry?.();
+  if (!file && !entry) return;
   let handle: FileSystemFileHandle | undefined;
   try {
     const h = await handlePromise;
     if (h?.kind === 'file') handle = h as FileSystemFileHandle;
-    else if (h?.kind === 'directory') return shell.hud('请拖入单个文件', 1600);
+    else if (h?.kind === 'directory') {
+      if (/\.numbers$/i.test(h.name)) return void openNumbersDir(h as FileSystemDirectoryHandle);
+      return shell.hud('请拖入单个文件', 1600);
+    }
   } catch {
-    /* 不支持时只是记不住句柄 */
+    /* 不支持时退回 webkitGetAsEntry 或普通文件 */
   }
-  openFile(file, handle);
+  if (!handle && entry?.isDirectory) {
+    if (/\.numbers$/i.test(entry.name)) {
+      try {
+        const { packNumbersEntry } = await import('./renderers/numbers-crypto');
+        const buf = await packNumbersEntry(entry as FileSystemDirectoryEntry);
+        await openBuffer(buf, entry.name, `d:${entry.name}`);
+      } catch (err) {
+        showError('读取 Numbers 软件包失败', err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    return shell.hud('请拖入单个文件', 1600);
+  }
+  if (file) openFile(file, handle);
 });
 
 window.addEventListener('keydown', (e) => {

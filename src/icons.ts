@@ -13,6 +13,7 @@ const PATHS = {
   filter: '<path d="M4.5 5.5h15l-5.75 7v5.5l-3.5 1.75V12.5z"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   music: '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
 };
 
 export type IconName = keyof typeof PATHS;

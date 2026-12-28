@@ -63,7 +63,7 @@ export interface RecentItem {
   size?: number;
   time: number;
   url?: string;
-  handle?: FileSystemFileHandle;
+  handle?: FileSystemFileHandle | FileSystemDirectoryHandle;
 }
 
 const RECENT_LIMIT = 12;

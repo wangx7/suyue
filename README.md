@@ -11,7 +11,7 @@
 |---|---|---|---|
 | docx | docx-preview，默认阅读视图，可切换页面视图 | 标题样式（标题 1–9） | 文字、底纹、边框颜色重映射，图片保持原色 |
 | doc（97-2003） | 自己解析 piece table，只取正文 | 按“第一章 / 一、/ 1.1”这类编号推测 | 纯文字 |
-| xlsx / xls / ods / csv | SheetJS 在 Web Worker 里解析，Canvas 虚拟网格；支持拖选区域复制（制表符分隔，可直接粘贴进 Excel）和按列值筛选 | 工作表列表 | 网格按主题绘制 |
+| xlsx / xls / ods / numbers / csv | SheetJS 在 Web Worker 里解析，Canvas 虚拟网格；支持拖选区域复制（制表符分隔，可直接粘贴进 Excel）、按列值筛选，以及 Apple Numbers（含加密文件的本地输入密码解锁） | 工作表列表 | 网格按主题绘制 |
 | md / markdown | markdown-it（GFM 表格、任务列表、自动链接），内嵌 HTML 经 DOMPurify 过滤，highlight.js 着色 | `#` 标题 | 主题变量 |
 | pptx | 自己解析：母版、版式、占位符继承，主题色，形状、图片、组合、表格、SmartArt（用 PowerPoint 存好的排版），备注显示在每页下方 | 每页标题 | 幻灯片保持原色，只有背景跟随主题 |
 | pdf | pdf.js 在 Worker 里解析，每页一个 Canvas 加透明文字层（可选中复制），只绘制可见页附近；自带搜索和页码跳转；中文预定义 CMap 随包带上 | 书签；没有书签时列出页码 | 页面保持原色，只有背景跟随主题 |

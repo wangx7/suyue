@@ -1,6 +1,6 @@
 // 扩展后台：点图标打开查看器；右键文档链接“用素阅打开”；本地文档拖进标签页时改用素阅打开
 const EXTS = [
-  'docx', 'docm', 'doc', 'xlsx', 'xlsm', 'xlsb', 'xls', 'csv', 'tsv', 'ods', 'md', 'markdown', 'mdown', 'mkd', 'mdx',
+  'docx', 'docm', 'doc', 'xlsx', 'xlsm', 'xlsb', 'xls', 'csv', 'tsv', 'ods', 'numbers', 'md', 'markdown', 'mdown', 'mkd', 'mdx',
   'pptx', 'pptm', 'ppsx', 'ppsm', 'potx', 'epub',
 ];
 // PDF 只出现在右键菜单里：Chrome 自带的 PDF 查看器很好用，不替用户改掉

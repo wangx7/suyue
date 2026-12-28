@@ -24,7 +24,7 @@ export const KIND_LABEL: Record<Kind, string> = {
   pdf: 'PDF 文档',
 };
 
-export const SHEET_EXTS = ['xlsx', 'xlsm', 'xlsb', 'xls', 'ods', 'csv', 'tsv'];
+export const SHEET_EXTS = ['xlsx', 'xlsm', 'xlsb', 'xls', 'ods', 'numbers', 'csv', 'tsv'];
 export const MD_EXTS = ['md', 'markdown', 'mdown', 'mkd', 'mdx'];
 export const PPTX_EXTS = ['pptx', 'pptm', 'ppsx', 'ppsm', 'potx'];
 export const EPUB_EXTS = ['epub'];
@@ -59,7 +59,15 @@ export function detect(name: string, buf: ArrayBuffer): Kind | null {
     if (bytesInclude(buf, 'mimetypeapplication/epub+zip', false)) return 'epub';
     if (bytesInclude(buf, 'word/', true)) return 'docx';
     if (bytesInclude(buf, 'ppt/', true)) return 'pptx';
-    if (bytesInclude(buf, 'xl/', true) || bytesInclude(buf, 'content.xml', true)) return 'sheet';
+    if (
+      bytesInclude(buf, 'xl/', true) ||
+      bytesInclude(buf, 'content.xml', true) ||
+      bytesInclude(buf, 'Index/Document.iwa', true) ||
+      bytesInclude(buf, 'Index.zip', true) ||
+      bytesInclude(buf, '.iwpv2', true)
+    ) {
+      return 'sheet';
+    }
     return null;
   }
   if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) {
