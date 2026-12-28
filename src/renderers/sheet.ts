@@ -8,6 +8,15 @@ import type { Renderer, Viewer, ViewerContext } from './types';
 const ROW_H = 24;
 const HEAD_H = 24;
 const COL_W = 96;
+const MIN_COL_W = 28;
+const MIN_ROW_H = 18;
+const AUTO_COL_MIN = 64;
+const AUTO_COL_MAX = 360;
+const AUTO_COL_DBL_MAX = 960;
+const AUTO_ROW_MAX = 240;
+const AUTO_ROW_DBL_MAX = 600;
+/** 拖动调整列宽/行高时的命中半径（屏幕像素） */
+const RESIZE_HIT = 5;
 const PAD = 6;
 const LINE_H = 17;
 const FONT = '13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -26,6 +35,33 @@ const collator = new Intl.Collator('zh-CN', { numeric: true });
 interface Filter {
   header: number;
   cols: Map<number, Set<string>>;
+}
+
+interface SheetSizes {
+  cols: number[];
+  rows: number[];
+}
+
+/** 粗略估算单行文字视觉宽度，用于快速筛选每列最宽候选，再交给 measureText 精确测量 */
+function approxWidth(s: string): number {
+  let w = 0;
+  for (let i = 0; i < s.length; i++) w += s.charCodeAt(i) > 255 ? 1.85 : 1;
+  return w;
+}
+
+/** 从大表里均匀抽样行索引，保证几十万行也能在几毫秒内完成自适应 */
+function sampleRowIndices(total: number, limit = 2000): number[] {
+  const out: number[] = [];
+  if (total <= limit) {
+    for (let r = 0; r < total; r++) out.push(r);
+    return out;
+  }
+  const head = Math.floor(limit / 2);
+  for (let r = 0; r < head; r++) out.push(r);
+  const rest = limit - head;
+  const step = (total - head) / rest;
+  for (let i = 0; i < rest; i++) out.push(head + Math.floor(i * step));
+  return out;
 }
 
 /** 单元格里有制表符、换行或引号时按 Excel 的规则加引号，粘贴回 Excel 时才不会错位 */
@@ -118,6 +154,7 @@ class Grid {
   private end = { r: 0, c: 0 };
   private hit = false;
   private drag: 'cell' | 'row' | 'col' | null = null;
+  private resize: { axis: 'col' | 'row'; index: number; start: number; origin: number } | null = null;
   private pointer = { x: 0, y: 0 };
   private dragRaf = 0;
   private dataCols = 0;
@@ -125,6 +162,9 @@ class Grid {
   private hidden = new Uint8Array(0);
   private filters = new Map<SheetData, Filter>();
   private f: Filter | null = null;
+  /** 每张表的列宽/行高（默认按内容自适应，用户拖动后会记住） */
+  private sizes = new Map<SheetData, SheetSizes>();
+  private size: SheetSizes = { cols: [], rows: [] };
   /** 缩放系数：内部一律使用未缩放的逻辑坐标，只在绘制、滚动和鼠标换算时乘除 z */
   private z = 1;
 
@@ -140,6 +180,9 @@ class Grid {
     scroller.tabIndex = 0;
     scroller.addEventListener('scroll', this.schedule);
     scroller.addEventListener('mousedown', this.onMouseDown);
+    scroller.addEventListener('mousemove', this.onHover);
+    scroller.addEventListener('mouseleave', this.onLeave);
+    scroller.addEventListener('dblclick', this.onDblClick);
     scroller.addEventListener('keydown', this.onKeyDown);
     scroller.addEventListener('copy', this.onCopyEvent);
     this.readColors();
@@ -157,11 +200,6 @@ class Grid {
     this.dataCols = sheet.rows.reduce((m, row) => Math.max(m, row.length), 0);
     this.nRows = sheet.rows.length + EXTRA_ROWS;
     this.nCols = Math.max(this.dataCols + EXTRA_COLS, 26);
-    this.colX = prefixSums(this.nCols, (c) => sheet.colWidths[c] ?? COL_W);
-    this.f = this.filters.get(sheet) ?? null;
-    this.buildRows();
-    this.ctx.font = HEAD_FONT;
-    this.rowNumW = Math.max(40, Math.ceil(this.ctx.measureText(String(this.nRows)).width) + 18);
 
     this.covered.clear();
     for (const m of sheet.merges) {
@@ -169,10 +207,168 @@ class Grid {
       for (let r = m.s.r; r <= m.e.r; r++) for (let c = m.s.c; c <= m.e.c; c++) this.covered.set(this.key(r, c), m);
     }
 
+    let size = this.sizes.get(sheet);
+    if (!size) {
+      size = this.autoFitAll(sheet);
+      this.sizes.set(sheet, size);
+    }
+    this.size = size;
+    this.rebuildCols();
+    this.f = this.filters.get(sheet) ?? null;
+    this.buildRows();
+    this.ctx.font = HEAD_FONT;
+    this.rowNumW = Math.max(40, Math.ceil(this.ctx.measureText(String(this.nRows)).width) + 18);
+
     this.sizeSpacer();
     this.scroller.scrollTo(0, 0);
     this.select(0, 0);
     this.reportFilter();
+  }
+
+  private rebuildCols() {
+    this.colX = prefixSums(this.nCols, (c) => this.size.cols[c] ?? COL_W);
+  }
+
+  private rebuildRows() {
+    this.rowY = prefixSums(this.nRows, (r) => (this.hidden[r] ? 0 : (this.size.rows[r] ?? ROW_H)));
+  }
+
+  /** 默认按内容自适应列宽和行高（跳过跨列/跨行合并单元格，避免标题把单列撑宽） */
+  private autoFitAll(sheet: SheetData): SheetSizes {
+    const cols: number[] = [];
+    const rows: number[] = [];
+    const sample = sampleRowIndices(sheet.rows.length);
+
+    // 每列保留粗估最宽的前 2 个候选文本，再用 measureText 精确量宽
+    const top1: string[] = new Array(this.dataCols).fill('');
+    const top2: string[] = new Array(this.dataCols).fill('');
+    const score1 = new Float64Array(this.dataCols);
+    const score2 = new Float64Array(this.dataCols);
+
+    for (const r of sample) {
+      const row = sheet.rows[r];
+      if (!row) continue;
+      for (let c = 0; c < row.length; c++) {
+        const t = row[c];
+        if (!t) continue;
+        const m = this.covered.get(this.key(r, c));
+        if (m && m.e.c > m.s.c) continue;
+        const parts = t.includes('\n') ? t.split('\n') : [t];
+        for (const line of parts) {
+          if (!line) continue;
+          const sc = approxWidth(line);
+          if (sc > score1[c]) {
+            score2[c] = score1[c];
+            top2[c] = top1[c];
+            score1[c] = sc;
+            top1[c] = line;
+          } else if (sc > score2[c] && line !== top1[c]) {
+            score2[c] = sc;
+            top2[c] = line;
+          }
+        }
+      }
+    }
+
+    this.ctx.font = FONT;
+    for (let c = 0; c < this.dataCols; c++) {
+      if (sheet.colWidths[c] === 0) {
+        cols[c] = 0;
+        continue;
+      }
+      if (score1[c] > 0) {
+        let maxW = this.ctx.measureText(top1[c]).width;
+        if (score2[c] > 0) maxW = Math.max(maxW, this.ctx.measureText(top2[c]).width);
+        cols[c] = Math.max(AUTO_COL_MIN, Math.min(AUTO_COL_MAX, Math.ceil(maxW) + PAD * 2 + 8));
+      } else if (sheet.colWidths[c] != null) {
+        cols[c] = sheet.colWidths[c]!;
+      }
+    }
+
+    for (let r = 0; r < sheet.rows.length; r++) {
+      if (sheet.rowHeights[r] === 0) {
+        rows[r] = 0;
+        continue;
+      }
+      const row = sheet.rows[r];
+      let maxLines = 1;
+      if (row) {
+        for (let c = 0; c < row.length; c++) {
+          const t = row[c];
+          if (!t || !t.includes('\n')) continue;
+          const m = this.covered.get(this.key(r, c));
+          if (m && m.e.r > m.s.r) continue;
+          const lines = t.split('\n').length;
+          if (lines > maxLines) maxLines = lines;
+        }
+      }
+      const autoH = maxLines > 1 ? Math.min(AUTO_ROW_MAX, maxLines * LINE_H + 8) : ROW_H;
+      const savedH = sheet.rowHeights[r];
+      if (savedH != null && savedH > autoH) rows[r] = Math.min(AUTO_ROW_MAX, savedH);
+      else if (autoH !== ROW_H) rows[r] = autoH;
+    }
+
+    return { cols, rows };
+  }
+
+  /** 双击列头分隔线：按该列全部内容自适应（上限更宽，方便展开长文本） */
+  private autoFitCol(c: number) {
+    const sample = sampleRowIndices(this.sheet.rows.length, 5000);
+    let best1 = '';
+    let best2 = '';
+    let s1 = 0;
+    let s2 = 0;
+    for (const r of sample) {
+      const t = this.sheet.rows[r]?.[c];
+      if (!t) continue;
+      const m = this.covered.get(this.key(r, c));
+      if (m && m.e.c > m.s.c) continue;
+      const parts = t.includes('\n') ? t.split('\n') : [t];
+      for (const line of parts) {
+        if (!line) continue;
+        const sc = approxWidth(line);
+        if (sc > s1) {
+          s2 = s1;
+          best2 = best1;
+          s1 = sc;
+          best1 = line;
+        } else if (sc > s2 && line !== best1) {
+          s2 = sc;
+          best2 = line;
+        }
+      }
+    }
+    if (s1 > 0) {
+      this.ctx.font = FONT;
+      let maxW = this.ctx.measureText(best1).width;
+      if (s2 > 0) maxW = Math.max(maxW, this.ctx.measureText(best2).width);
+      this.size.cols[c] = Math.max(AUTO_COL_MIN, Math.min(AUTO_COL_DBL_MAX, Math.ceil(maxW) + PAD * 2 + 8));
+    } else {
+      this.size.cols[c] = COL_W;
+    }
+    this.rebuildCols();
+    this.sizeSpacer();
+    this.schedule();
+  }
+
+  /** 双击行号分隔线：按该行多行内容自适应行高 */
+  private autoFitRow(r: number) {
+    const row = this.sheet.rows[r];
+    let maxLines = 1;
+    if (row) {
+      for (let c = 0; c < row.length; c++) {
+        const t = row[c];
+        if (!t || !t.includes('\n')) continue;
+        const m = this.covered.get(this.key(r, c));
+        if (m && m.e.r > m.s.r) continue;
+        const lines = t.split('\n').length;
+        if (lines > maxLines) maxLines = lines;
+      }
+    }
+    this.size.rows[r] = maxLines > 1 ? Math.min(AUTO_ROW_DBL_MAX, maxLines * LINE_H + 8) : ROW_H;
+    this.rebuildRows();
+    this.sizeSpacer();
+    this.schedule();
   }
 
   // ---------- 筛选 ----------
@@ -180,7 +376,7 @@ class Grid {
     const s = this.sheet;
     this.hidden = new Uint8Array(s.rows.length);
     if (this.f) for (let r = this.f.header + 1; r < s.rows.length; r++) if (!this.passes(r, -1)) this.hidden[r] = 1;
-    this.rowY = prefixSums(this.nRows, (r) => (this.hidden[r] ? 0 : (s.rowHeights[r] ?? ROW_H)));
+    this.rebuildRows();
   }
 
   /** 第 r 行是否满足除 except 列以外的所有筛选条件 */
@@ -414,10 +610,83 @@ class Grid {
     return { zone, r, c, px };
   }
 
+  /** 检测指针是否落在列头或行号分隔线上 */
+  private hitDivider(clientX: number, clientY: number): { axis: 'col' | 'row'; index: number } | null {
+    const s = this.scroller;
+    const rect = s.getBoundingClientRect();
+    if (clientX - rect.left > s.clientWidth || clientY - rect.top > s.clientHeight) return null;
+    const px = (clientX - rect.left) / this.z;
+    const py = (clientY - rect.top) / this.z;
+    const hit = RESIZE_HIT / this.z;
+
+    if (py < HEAD_H && px >= this.rowNumW) {
+      const lx = px - this.rowNumW + s.scrollLeft / this.z;
+      const c = indexAt(this.colX, Math.max(0, lx));
+      const dRight = Math.abs(this.colX[c + 1] - lx);
+      const dLeft = c > 0 ? Math.abs(lx - this.colX[c]) : Infinity;
+      if (dRight <= hit && dRight <= dLeft) return { axis: 'col', index: c };
+      if (dLeft <= hit) {
+        let prev = c - 1;
+        while (prev > 0 && this.colX[prev + 1] === this.colX[prev]) prev--;
+        return { axis: 'col', index: prev };
+      }
+      return null;
+    }
+
+    if (px < this.rowNumW && py >= HEAD_H) {
+      const ly = py - HEAD_H + s.scrollTop / this.z;
+      const r = indexAt(this.rowY, Math.max(0, ly));
+      const dBot = Math.abs(this.rowY[r + 1] - ly);
+      const dTop = r > 0 ? Math.abs(ly - this.rowY[r]) : Infinity;
+      if (dBot <= hit && dBot <= dTop) {
+        let target = r;
+        while (target > 0 && this.hidden[target]) target--;
+        return this.hidden[target] ? null : { axis: 'row', index: target };
+      }
+      if (dTop <= hit) {
+        let prev = r - 1;
+        while (prev > 0 && (this.hidden[prev] || this.rowY[prev + 1] === this.rowY[prev])) prev--;
+        return this.hidden[prev] ? null : { axis: 'row', index: prev };
+      }
+    }
+    return null;
+  }
+
+  private onHover = (e: MouseEvent) => {
+    if (this.drag || this.resize) return;
+    const div = this.hitDivider(e.clientX, e.clientY);
+    this.scroller.style.cursor = div ? (div.axis === 'col' ? 'col-resize' : 'row-resize') : '';
+  };
+
+  private onLeave = () => {
+    if (!this.resize) this.scroller.style.cursor = '';
+  };
+
+  private onDblClick = (e: MouseEvent) => {
+    const div = this.hitDivider(e.clientX, e.clientY);
+    if (!div) return;
+    e.preventDefault();
+    if (div.axis === 'col') this.autoFitCol(div.index);
+    else this.autoFitRow(div.index);
+  };
+
   private onMouseDown = (e: MouseEvent) => {
     if (e.button !== 0) return;
     const rect = this.scroller.getBoundingClientRect();
     if (e.clientX - rect.left > this.scroller.clientWidth || e.clientY - rect.top > this.scroller.clientHeight) return; // 点在滚动条上
+    const div = this.hitDivider(e.clientX, e.clientY);
+    if (div) {
+      e.preventDefault();
+      this.scroller.focus({ preventScroll: true });
+      const origin = div.axis === 'col' ? (this.size.cols[div.index] ?? COL_W) : (this.size.rows[div.index] ?? ROW_H);
+      this.resize = { axis: div.axis, index: div.index, start: div.axis === 'col' ? e.clientX : e.clientY, origin };
+      document.body.style.cursor = div.axis === 'col' ? 'col-resize' : 'row-resize';
+      window.addEventListener('mousemove', this.onMouseMove);
+      window.addEventListener('mouseup', this.onMouseUp);
+      this.schedule();
+      return;
+    }
+
     const { zone, r, c, px } = this.locate(e.clientX, e.clientY);
     e.preventDefault(); // 不让拖动变成页面文字选择
     this.scroller.focus({ preventScroll: true });
@@ -441,12 +710,32 @@ class Grid {
   };
 
   private onMouseMove = (e: MouseEvent) => {
+    if (this.resize) {
+      const { axis, index, start, origin } = this.resize;
+      const delta = ((axis === 'col' ? e.clientX : e.clientY) - start) / this.z;
+      if (axis === 'col') {
+        this.size.cols[index] = Math.max(MIN_COL_W, Math.round(origin + delta));
+        this.rebuildCols();
+      } else {
+        this.size.rows[index] = Math.max(MIN_ROW_H, Math.round(origin + delta));
+        this.rebuildRows();
+      }
+      this.sizeSpacer();
+      this.schedule();
+      return;
+    }
     this.pointer = { x: e.clientX, y: e.clientY };
     if (!this.dragRaf) this.dragRaf = requestAnimationFrame(this.dragTick);
   };
 
   private onMouseUp = () => {
+    const wasResizing = !!this.resize;
     this.drag = null;
+    this.resize = null;
+    if (wasResizing) {
+      document.body.style.cursor = '';
+      this.schedule();
+    }
     window.removeEventListener('mousemove', this.onMouseMove);
     window.removeEventListener('mouseup', this.onMouseUp);
   };
@@ -695,6 +984,23 @@ class Grid {
     ctx.restore();
 
     this.drawHeaders(w, h, r0, r1, c0, c1, X, Y, selRect);
+
+    // 拖动调整列宽/行高时画一条参考线
+    if (this.resize) {
+      ctx.strokeStyle = k.accent;
+      ctx.lineWidth = 1.5 / this.z;
+      ctx.beginPath();
+      if (this.resize.axis === 'col') {
+        const x = Math.round(X(this.resize.index + 1)) - 0.5;
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      } else {
+        const y = Math.round(Y(this.resize.index + 1)) - 0.5;
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+    }
   };
 
   private drawText(t: string, x: number, y: number, cw: number, rh: number, clipW: number, align: CanvasTextAlign) {
