@@ -1,10 +1,13 @@
 /* 素阅：界面只留目录、正文和几个按钮；七大经典阅读主题（参考 mp-look） */
 
+:root {
+  --side-width: 248px;
+}
+
 /* ---------- 1. 雪瓷白 · Gallery White + Flexoki 墨蓝（默认） ---------- */
 :root,
 :root[data-theme='white'] {
   color-scheme: light;
-  --side-width: 248px;
   --primary: #205EA6;
   --primary-hover: #1A4F8C;
   --primary-alpha: rgba(32, 94, 166, 0.10);
