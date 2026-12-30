@@ -98,6 +98,7 @@ export const renderDocx: Renderer = async (data, { host, shell, saved }) => {
   host.append(scroller);
 
   let view: View = saved.view ?? 'read';
+  let renderToken = 0;
   const tracker = trackHeadings(scroller, shell);
   const zoom = cssZoom(scroller, body, saved.zoom ?? 1, tracker.refresh);
   body.addEventListener('click', (e) => {
@@ -106,10 +107,12 @@ export const renderDocx: Renderer = async (data, { host, shell, saved }) => {
   });
 
   async function render(restoreRatio?: number) {
+    const token = ++renderToken;
     const ratio = restoreRatio ?? scroller.scrollTop / Math.max(1, scroller.scrollHeight - scroller.clientHeight);
     const read = view === 'read';
     markEdgeTabs(doc, read);
     const nodes = await renderDocument(doc, { ...BASE, ...VIEW_OPTIONS[view] });
+    if (token !== renderToken) return;
     body.className = read ? 'docx-read' : 'docx-page';
     // docx-preview 默认整篇自动断字，Word 只在开启“自动断字”时才断
     body.classList.toggle('docx-hyphenate', !!doc.settingsPart?.settings?.autoHyphenation);
@@ -162,6 +165,9 @@ export const renderDocx: Renderer = async (data, { host, shell, saved }) => {
       zoom: zoom.get(),
       scroll: scroller.scrollTop / Math.max(1, scroller.scrollHeight - scroller.clientHeight),
     }),
-    destroy: tracker.destroy,
+    destroy() {
+      renderToken++;
+      tracker.destroy();
+    },
   };
 };

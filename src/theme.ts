@@ -177,16 +177,8 @@ export function getTheme(): ThemeMeta {
   return THEMES[currentId];
 }
 
-export function getThemeId(): ThemeId {
-  return currentId;
-}
-
 export function isFollowSystem(): boolean {
   return followSystem;
-}
-
-export function isDark(): boolean {
-  return THEMES[currentId].isDark;
 }
 
 /** 渲染器订阅：仅在实际生效的主题变化时触发 */
@@ -204,7 +196,6 @@ export function onThemeUiChange(fn: () => void): () => void {
 function apply() {
   const theme = THEMES[currentId];
   const root = document.documentElement;
-  root.dataset.scheme = theme.isDark ? 'dark' : 'light';
   const changed = appliedId !== theme.id || root.dataset.theme !== theme.id;
   if (changed) {
     appliedId = theme.id;
@@ -252,12 +243,6 @@ export function setFollowSystem(enabled: boolean) {
     save(KEY, currentId);
   }
   apply();
-}
-
-export function cycleTheme(): ThemeId {
-  const next = THEME_ORDER[(THEME_ORDER.indexOf(currentId) + 1) % THEME_ORDER.length];
-  setTheme(next);
-  return next;
 }
 
 export function initTheme() {
