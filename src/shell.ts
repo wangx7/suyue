@@ -2,7 +2,18 @@
 // 向下阅读时按钮淡出，向上滚动或鼠标移到顶部时出现。
 import { icon, type IconName } from './icons';
 import type { RecentItem } from './store';
-import { cycleTheme, getThemeMode, onThemeChange, THEME_LABEL } from './theme';
+import {
+  DARK_THEMES,
+  getFollowSystemLabel,
+  getTheme,
+  isFollowSystem,
+  LIGHT_THEMES,
+  onThemeUiChange,
+  setFollowSystem,
+  setTheme,
+  type ThemeId,
+  type ThemeMeta,
+} from './theme';
 import { el } from './ui';
 
 export interface OutlineItem {
@@ -79,25 +90,115 @@ export function createShell(opts: ShellOptions) {
   const zoomPill = el('button', 'fab-btn zoom-pill');
   zoomPill.title = '恢复 100%';
   zoomPill.addEventListener('click', opts.onZoomReset);
-  const themeBtn = fab('auto', '', () => {
-    cycleTheme();
-    hud(`主题：${THEME_LABEL[getThemeMode()]}`);
-  });
+  const themeBtn = fab('auto', '', () => toggleThemePanel());
+  themeBtn.setAttribute('aria-haspopup', 'dialog');
+  themeBtn.setAttribute('aria-expanded', 'false');
   const right = el('div', 'fab fab-right');
   const homeBtn = fab('home', '首页', opts.onHome);
   homeBtn.classList.add('fab-home');
   right.append(actionsBox, zoomPill, themeBtn, homeBtn);
 
+  // ---------- 七大经典阅读主题浮层 ----------
+  const themePanel = el('div', 'theme-panel');
+  themePanel.setAttribute('role', 'dialog');
+  themePanel.setAttribute('aria-label', '选择阅读主题');
+  themePanel.hidden = true;
+
+  const cards = new Map<ThemeId, HTMLButtonElement>();
+  const makeCard = (item: ThemeMeta) => {
+    const card = el('button', 'theme-card');
+    card.type = 'button';
+    card.title = `${item.fullName} · ${item.desc}`;
+    card.style.backgroundColor = item.bg;
+    card.style.color = item.text;
+    card.style.setProperty('--card-accent', item.accent);
+    card.style.setProperty('--card-accent-fg', item.accentFg);
+    const lines = el('div', 'theme-card-lines');
+    lines.append(el('div', 'theme-card-line'), el('div', 'theme-card-line is-short'));
+    const check = el('span', 'theme-card-check');
+    check.append(icon('check'));
+    card.append(el('span', 'theme-card-aa', 'Aa'), lines, el('span', 'theme-card-name', item.name), check);
+    card.addEventListener('click', () => setTheme(item.id));
+    cards.set(item.id, card);
+    return card;
+  };
+
+  const cardsGroup = el('div', 'theme-cards-group');
+  const lightRow = el('div', 'theme-cards-row');
+  LIGHT_THEMES.forEach((t) => lightRow.append(makeCard(t)));
+  const darkRow = el('div', 'theme-cards-row is-dark-row');
+  DARK_THEMES.forEach((t) => darkRow.append(makeCard(t)));
+  cardsGroup.append(lightRow, darkRow);
+
+  const followBtn = el('button', 'theme-follow');
+  followBtn.type = 'button';
+  followBtn.setAttribute('role', 'switch');
+  const followText = el('span', 'theme-follow-text');
+  const followTitle = el('span', 'theme-follow-title');
+  const followSub = el('span', 'theme-follow-sub', '自动在浅色与深色偏好间切换');
+  followText.append(followTitle, followSub);
+  followBtn.append(followText, el('span', 'theme-switch'));
+  followBtn.addEventListener('click', () => setFollowSystem(!isFollowSystem()));
+
+  themePanel.append(cardsGroup, el('div', 'theme-divider'), followBtn);
+
   const hudEl = el('div', 'hud');
-  document.body.append(side, mask, stage, left, right, hudEl);
+  document.body.append(side, mask, stage, left, right, themePanel, hudEl);
+
+  let themeOpen = false;
+  const closeThemePanel = (focusBtn = false) => {
+    if (!themeOpen) return;
+    themeOpen = false;
+    themePanel.hidden = true;
+    themeBtn.classList.remove('active');
+    themeBtn.setAttribute('aria-expanded', 'false');
+    root.classList.remove('theme-open');
+    document.removeEventListener('pointerdown', onOutsideTheme, true);
+    document.removeEventListener('keydown', onThemeKey, true);
+    if (focusBtn) themeBtn.focus();
+  };
+  const onOutsideTheme = (e: PointerEvent) => {
+    const t = e.target as Node;
+    if (!themePanel.contains(t) && !themeBtn.contains(t)) closeThemePanel();
+  };
+  const onThemeKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeThemePanel(true);
+    }
+  };
+  function toggleThemePanel(force?: boolean) {
+    const next = force ?? !themeOpen;
+    if (next === themeOpen) return;
+    if (!next) return closeThemePanel();
+    themeOpen = true;
+    themePanel.hidden = false;
+    themeBtn.classList.add('active');
+    themeBtn.setAttribute('aria-expanded', 'true');
+    root.classList.add('theme-open');
+    document.addEventListener('pointerdown', onOutsideTheme, true);
+    document.addEventListener('keydown', onThemeKey, true);
+  }
 
   const renderTheme = () => {
-    const mode = getThemeMode();
-    themeBtn.replaceChildren(icon(mode === 'system' ? 'auto' : mode === 'dark' ? 'moon' : 'sun'));
-    themeBtn.title = `主题：${THEME_LABEL[mode]}`;
+    const theme = getTheme();
+    const follow = isFollowSystem();
+    const label = getFollowSystemLabel();
+    themeBtn.replaceChildren(icon(follow ? 'auto' : theme.isDark ? 'moon' : 'sun'));
+    const tip = follow ? `主题：${theme.fullName}（${label}）` : `主题：${theme.fullName}`;
+    themeBtn.title = tip;
+    themeBtn.setAttribute('aria-label', tip);
+    followTitle.textContent = label;
+    followBtn.setAttribute('aria-checked', String(follow));
+    for (const [id, card] of cards) {
+      const selected = id === theme.id;
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-pressed', String(selected));
+    }
   };
   renderTheme();
-  onThemeChange(renderTheme);
+  onThemeUiChange(renderTheme);
 
   // ---------- 侧栏开合：宽屏记住选择；窄屏（≤960px）作为浮层临时展开 ----------
   const narrow = matchMedia('(max-width: 960px)');

@@ -1,102 +1,341 @@
-/* 素阅：界面只留目录、正文和几个按钮，颜色以中性灰为主，强调色只用在当前目录项和链接上 */
+/* 素阅：界面只留目录、正文和几个按钮；七大经典阅读主题（参考 mp-look） */
 
-/* ---------- 浅色 ---------- */
-:root {
+/* ---------- 1. 雪瓷白 · Gallery White + Flexoki 墨蓝（默认） ---------- */
+:root,
+:root[data-theme='white'] {
   color-scheme: light;
   --side-width: 248px;
-  --primary: #5b74c9;
-  --primary-hover: #4a62b3;
-  --primary-alpha: rgba(91, 116, 201, 0.1);
-  --text: #24292f;
-  --text-2: #57606a;
-  --text-gray: #8c959f;
-  --border: #d8dee4;
-  --hairline: #eef0f2;
-  --bg: #fff;
-  --canvas: #f3f4f6; /* 页面视图的工作区 */
-  --shadow: 0 8px 28px rgba(31, 35, 40, 0.12);
-  --thead-bg: #f6f8fa;
-  --paper-shadow: 0 1px 2px rgba(31, 35, 40, 0.06), 0 4px 16px rgba(31, 35, 40, 0.05);
-  --btn: #8c959f;
-  --btn-hover: #24292f;
-  --btn-bg-hover: rgba(31, 35, 40, 0.05);
-  --btn-bg-active: rgba(31, 35, 40, 0.08);
-  --scroll-thumb: rgba(0, 0, 0, 0.18);
-  --scroll-thumb-hover: rgba(0, 0, 0, 0.3);
-  --modal-bg: rgba(255, 255, 255, 0.72);
-  --hud-bg: rgba(36, 41, 47, 0.88);
+  --primary: #205EA6;
+  --primary-hover: #1A4F8C;
+  --primary-alpha: rgba(32, 94, 166, 0.10);
+  --primary-fg: #FFFFFF;
+  --text: #262628;
+  --text-2: #636366;
+  --text-gray: #8A8A8E;
+  --heading: #161618;
+  --border: #DCDCD8;
+  --hairline: rgba(22, 22, 24, 0.08);
+  --bg: #FBFAF8;
+  --surface: #FFFFFF;
+  --canvas: #F2F2F0; /* 页面视图的工作区 */
+  --shadow: 0 12px 36px -6px rgba(22, 22, 24, 0.14), 0 2px 8px rgba(22, 22, 24, 0.06);
+  --thead-bg: #F2F2F0;
+  --paper-shadow: 0 1px 2px rgba(22, 22, 24, 0.06), 0 4px 16px rgba(22, 22, 24, 0.05);
+  --btn: #8A8A8E;
+  --btn-hover: #161618;
+  --btn-bg-hover: rgba(22, 22, 24, 0.05);
+  --btn-bg-active: rgba(22, 22, 24, 0.09);
+  --scroll-thumb: rgba(60, 60, 67, 0.22);
+  --scroll-thumb-hover: rgba(60, 60, 67, 0.36);
+  --modal-bg: rgba(251, 250, 248, 0.76);
+  --hud-bg: rgba(22, 22, 24, 0.88);
+  --hud-fg: #FBFAF8;
   --img-opacity: 1;
-  --danger: #cf222e;
+  --danger: #D93025;
   --grid-bg: var(--bg);
-  --grid-line: #e7eaee;
+  --grid-line: #E6E6E2;
   --grid-head: var(--thead-bg);
   --grid-head-text: var(--text-gray);
   --grid-text: var(--text);
   --accent: var(--primary);
   --accent-soft: var(--primary-alpha);
-  --grid-hit: rgba(255, 240, 126, 0.7);
-  --grid-range: rgba(91, 116, 201, 0.13);
-  /* Markdown 代码（配色参照 GitHub） */
-  --code-bg: #f6f8fa;
-  --code-inline-bg: rgba(175, 184, 193, 0.2);
-  --hl-comment: #6e7781;
-  --hl-keyword: #cf222e;
-  --hl-string: #0a3069;
-  --hl-number: #0550ae;
-  --hl-title: #8250df;
-  --hl-type: #953800;
-  --hl-tag: #116329;
-  --hl-add-bg: #dafbe1;
-  --hl-del-bg: #ffebe9;
+  --grid-hit: rgba(255, 204, 0, 0.32);
+  --grid-range: rgba(32, 94, 166, 0.13);
+  --code-bg: #F3F3F1;
+  --code-inline-bg: rgba(22, 22, 24, 0.055);
+  --hl-comment: #68707A;
+  --hl-keyword: #205EA6;
+  --hl-string: #1F756E;
+  --hl-number: #A64612;
+  --hl-title: #6639B7;
+  --hl-type: #5E409D;
+  --hl-tag: #1F756E;
+  --hl-add-bg: rgba(36, 138, 61, 0.12);
+  --hl-del-bg: rgba(217, 48, 37, 0.12);
 }
 
-/* ---------- 深色（JS 设置 data-theme；JS 生效前按系统偏好兜底，避免闪白）。
-   背景和正文色与 color.ts 的反色基准一致 ---------- */
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --primary: #7b93e6;
-  --primary-hover: #93a7ee;
-  --primary-alpha: rgba(123, 147, 230, 0.12);
-  --text: #b5b5b8;
-  --text-2: #9a9ba0;
-  --text-gray: #6e7076;
-  --border: #2d3036;
-  --hairline: #1e2023;
-  --bg: #131415;
-  --canvas: #0b0c0d;
-  --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
-  --thead-bg: #1b1c1e;
-  --paper-shadow: 0 0 0 1px #1e2022;
-  --btn: #6e7076;
-  --btn-hover: #d0d0d3;
-  --btn-bg-hover: rgba(255, 255, 255, 0.06);
-  --btn-bg-active: rgba(255, 255, 255, 0.09);
-  --scroll-thumb: rgba(255, 255, 255, 0.16);
-  --scroll-thumb-hover: rgba(255, 255, 255, 0.28);
-  --modal-bg: rgba(19, 20, 21, 0.72);
-  --hud-bg: rgba(46, 48, 52, 0.92);
-  --img-opacity: 0.85;
-  --danger: #f47067;
-  --grid-line: #222427;
-  --grid-hit: rgba(252, 231, 155, 0.28);
-  --grid-range: rgba(123, 147, 230, 0.2);
-  --code-bg: #1b1c1e;
-  --code-inline-bg: rgba(110, 118, 129, 0.3);
-  --hl-comment: #8b949e;
-  --hl-keyword: #ff7b72;
-  --hl-string: #a5d6ff;
-  --hl-number: #79c0ff;
-  --hl-title: #d2a8ff;
-  --hl-type: #ffa657;
-  --hl-tag: #7ee787;
-  --hl-add-bg: rgba(46, 160, 67, 0.15);
-  --hl-del-bg: rgba(248, 81, 73, 0.15);
+/* ---------- 2. 米黄纸 · 微信读书经典米黄 ---------- */
+:root[data-theme='paper'] {
+  color-scheme: light;
+  --primary: #9A4E1E;
+  --primary-hover: #7C3B14;
+  --primary-alpha: rgba(154, 78, 30, 0.11);
+  --primary-fg: #FAF6E7;
+  --text: #3F3428;
+  --text-2: #695C4C;
+  --text-gray: #7C6F5D;
+  --heading: #2D241B;
+  --border: #DCD2B6;
+  --hairline: rgba(63, 52, 40, 0.11);
+  --bg: #F5EFD9;
+  --surface: #FAF6E7;
+  --canvas: #ECE4CA;
+  --shadow: 0 12px 36px -6px rgba(48, 34, 18, 0.16), 0 2px 8px rgba(48, 34, 18, 0.07);
+  --thead-bg: #ECE4CA;
+  --paper-shadow: 0 1px 2px rgba(58, 44, 26, 0.08), 0 4px 16px rgba(58, 44, 26, 0.07);
+  --btn: #7C6F5D;
+  --btn-hover: #2D241B;
+  --btn-bg-hover: rgba(63, 52, 40, 0.06);
+  --btn-bg-active: rgba(63, 52, 40, 0.11);
+  --scroll-thumb: rgba(105, 92, 76, 0.26);
+  --scroll-thumb-hover: rgba(105, 92, 76, 0.42);
+  --modal-bg: rgba(245, 239, 217, 0.78);
+  --hud-bg: rgba(45, 36, 27, 0.90);
+  --hud-fg: #FAF6E7;
+  --img-opacity: 1;
+  --danger: #A63232;
+  --grid-line: #E2D9BC;
+  --grid-hit: rgba(196, 146, 36, 0.30);
+  --grid-range: rgba(154, 78, 30, 0.15);
+  --code-bg: #ECE4CA;
+  --code-inline-bg: rgba(63, 52, 40, 0.07);
+  --hl-comment: #685E4E;
+  --hl-keyword: #943238;
+  --hl-string: #2D6647;
+  --hl-number: #9A4E1E;
+  --hl-title: #2A587D;
+  --hl-type: #7D4D1A;
+  --hl-tag: #2D6647;
+  --hl-add-bg: rgba(52, 105, 73, 0.13);
+  --hl-del-bg: rgba(166, 50, 50, 0.13);
 }
+
+/* ---------- 3. 森野浅绿 · Everforest Light Soft ---------- */
+:root[data-theme='everforest-light'] {
+  color-scheme: light;
+  --primary: #2B6D4E;
+  --primary-hover: #1E543B;
+  --primary-alpha: rgba(43, 109, 78, 0.11);
+  --primary-fg: #F7F5EA;
+  --text: #414E55;
+  --text-2: #5A6862;
+  --text-gray: #6C7970;
+  --heading: #323D43;
+  --border: #C5CBB7;
+  --hairline: rgba(65, 78, 85, 0.11);
+  --bg: #E8E5D5;
+  --surface: #F2EFE2;
+  --canvas: #DFDBCA;
+  --shadow: 0 12px 36px -6px rgba(42, 52, 56, 0.15), 0 2px 8px rgba(42, 52, 56, 0.06);
+  --thead-bg: #DFDBCA;
+  --paper-shadow: 0 1px 2px rgba(42, 52, 56, 0.08), 0 4px 16px rgba(42, 52, 56, 0.07);
+  --btn: #6C7970;
+  --btn-hover: #323D43;
+  --btn-bg-hover: rgba(65, 78, 85, 0.06);
+  --btn-bg-active: rgba(65, 78, 85, 0.11);
+  --scroll-thumb: rgba(90, 104, 98, 0.26);
+  --scroll-thumb-hover: rgba(90, 104, 98, 0.42);
+  --modal-bg: rgba(232, 229, 213, 0.78);
+  --hud-bg: rgba(50, 61, 67, 0.90);
+  --hud-fg: #F2EFE2;
+  --img-opacity: 1;
+  --danger: #AC3A37;
+  --grid-line: #D4D1BF;
+  --grid-hit: rgba(196, 152, 32, 0.30);
+  --grid-range: rgba(43, 109, 78, 0.15);
+  --code-bg: #DFDBCA;
+  --code-inline-bg: rgba(65, 78, 85, 0.075);
+  --hl-comment: #627266;
+  --hl-keyword: #AC3A37;
+  --hl-string: #4F6308;
+  --hl-number: #9D4C10;
+  --hl-title: #21668C;
+  --hl-type: #963969;
+  --hl-tag: #266A4D;
+  --hl-add-bg: rgba(43, 109, 78, 0.13);
+  --hl-del-bg: rgba(172, 58, 55, 0.13);
+}
+
+/* ---------- 4. 抹茶绿 · Matcha Sage ---------- */
+:root[data-theme='green'] {
+  color-scheme: light;
+  --primary: #32613D;
+  --primary-hover: #244B2D;
+  --primary-alpha: rgba(50, 97, 61, 0.12);
+  --primary-fg: #F1F5EB;
+  --text: #2C352D;
+  --text-2: #4C5A4E;
+  --text-gray: #606F62;
+  --heading: #1E2720;
+  --border: #C1CCB2;
+  --hairline: rgba(44, 53, 45, 0.11);
+  --bg: #DDE4D0;
+  --surface: #E8EEE0;
+  --canvas: #D2DBC3;
+  --shadow: 0 12px 36px -6px rgba(24, 42, 28, 0.15), 0 2px 8px rgba(24, 42, 28, 0.06);
+  --thead-bg: #D2DBC3;
+  --paper-shadow: 0 1px 2px rgba(26, 46, 30, 0.08), 0 4px 16px rgba(26, 46, 30, 0.07);
+  --btn: #606F62;
+  --btn-hover: #1E2720;
+  --btn-bg-hover: rgba(44, 53, 45, 0.06);
+  --btn-bg-active: rgba(44, 53, 45, 0.11);
+  --scroll-thumb: rgba(76, 90, 78, 0.26);
+  --scroll-thumb-hover: rgba(76, 90, 78, 0.42);
+  --modal-bg: rgba(221, 228, 208, 0.78);
+  --hud-bg: rgba(30, 39, 32, 0.90);
+  --hud-fg: #E8EEE0;
+  --img-opacity: 1;
+  --danger: #A63636;
+  --grid-line: #C7D2B6;
+  --grid-hit: rgba(180, 152, 42, 0.30);
+  --grid-range: rgba(50, 97, 61, 0.16);
+  --code-bg: #D2DBC3;
+  --code-inline-bg: rgba(44, 53, 45, 0.075);
+  --hl-comment: #526252;
+  --hl-keyword: #7E2E63;
+  --hl-string: #3B5F18;
+  --hl-number: #8F4815;
+  --hl-title: #255278;
+  --hl-type: #215B54;
+  --hl-tag: #215B54;
+  --hl-add-bg: rgba(50, 97, 61, 0.13);
+  --hl-del-bg: rgba(166, 54, 54, 0.13);
+}
+
+/* ---------- 5. 静夜炭 · Apple Quiet / iA Night ---------- */
+:root[data-theme='black'] {
+  color-scheme: dark;
+  --primary: #E0A364;
+  --primary-hover: #EDB87E;
+  --primary-alpha: rgba(224, 163, 100, 0.16);
+  --primary-fg: #1C1C1E;
+  --text: #D0CEC8;
+  --text-2: #9A9892;
+  --text-gray: #82807A;
+  --heading: #ECEAE4;
+  --border: #38383C;
+  --hairline: rgba(255, 250, 240, 0.09);
+  --bg: #1C1C1E;
+  --surface: #262629;
+  --canvas: #161618;
+  --shadow: 0 12px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 250, 240, 0.06);
+  --thead-bg: #242427;
+  --paper-shadow: 0 0 0 1px #2C2C30, 0 4px 16px rgba(0, 0, 0, 0.35);
+  --btn: #82807A;
+  --btn-hover: #ECEAE4;
+  --btn-bg-hover: rgba(255, 250, 240, 0.07);
+  --btn-bg-active: rgba(255, 250, 240, 0.12);
+  --scroll-thumb: rgba(208, 206, 200, 0.20);
+  --scroll-thumb-hover: rgba(208, 206, 200, 0.34);
+  --modal-bg: rgba(22, 22, 24, 0.72);
+  --hud-bg: rgba(48, 48, 52, 0.94);
+  --hud-fg: #ECEAE4;
+  --img-opacity: 0.88;
+  --danger: #E0706A;
+  --grid-line: #2C2C30;
+  --grid-hit: rgba(224, 163, 100, 0.28);
+  --grid-range: rgba(224, 163, 100, 0.20);
+  --code-bg: #242427;
+  --code-inline-bg: rgba(255, 250, 240, 0.08);
+  --hl-comment: #8E929B;
+  --hl-keyword: #7FB2F0;
+  --hl-string: #98C379;
+  --hl-number: #E0A364;
+  --hl-title: #E5C07B;
+  --hl-type: #CFA0E0;
+  --hl-tag: #78C7B8;
+  --hl-add-bg: rgba(138, 194, 136, 0.16);
+  --hl-del-bg: rgba(224, 112, 106, 0.18);
+}
+
+/* ---------- 6. 森野深林 · Everforest Dark Hard ---------- */
+:root[data-theme='everforest-dark'] {
+  color-scheme: dark;
+  --primary: #A7C080;
+  --primary-hover: #BCD398;
+  --primary-alpha: rgba(167, 192, 128, 0.16);
+  --primary-fg: #1E2326;
+  --text: #D3C6AA;
+  --text-2: #A0ADA3;
+  --text-gray: #88968C;
+  --heading: #E4DAC2;
+  --border: #414B50;
+  --hairline: rgba(211, 198, 170, 0.10);
+  --bg: #272E33;
+  --surface: #2E383C;
+  --canvas: #1E2326;
+  --shadow: 0 12px 36px rgba(10, 14, 16, 0.48), 0 0 0 1px rgba(211, 198, 170, 0.07);
+  --thead-bg: #2E383C;
+  --paper-shadow: 0 0 0 1px #374145, 0 4px 16px rgba(10, 14, 16, 0.35);
+  --btn: #88968C;
+  --btn-hover: #E4DAC2;
+  --btn-bg-hover: rgba(211, 198, 170, 0.08);
+  --btn-bg-active: rgba(211, 198, 170, 0.14);
+  --scroll-thumb: rgba(211, 198, 170, 0.20);
+  --scroll-thumb-hover: rgba(211, 198, 170, 0.34);
+  --modal-bg: rgba(30, 35, 38, 0.72);
+  --hud-bg: rgba(55, 65, 69, 0.94);
+  --hud-fg: #E4DAC2;
+  --img-opacity: 0.88;
+  --danger: #E67E80;
+  --grid-line: #343F44;
+  --grid-hit: rgba(219, 188, 127, 0.26);
+  --grid-range: rgba(167, 192, 128, 0.20);
+  --code-bg: #1E2326;
+  --code-inline-bg: rgba(211, 198, 170, 0.09);
+  --hl-comment: #859289;
+  --hl-keyword: #E67E80;
+  --hl-string: #A7C080;
+  --hl-number: #E69875;
+  --hl-title: #83C092;
+  --hl-type: #DBBC7F;
+  --hl-tag: #7FBBB3;
+  --hl-add-bg: rgba(167, 192, 128, 0.16);
+  --hl-del-bg: rgba(230, 126, 128, 0.18);
+}
+
+/* ---------- 7. 暖咖暗夜 · Gruvbox Dark ---------- */
+:root[data-theme='gruvbox-dark'] {
+  color-scheme: dark;
+  --primary: #FE8019;
+  --primary-hover: #FABD2F;
+  --primary-alpha: rgba(254, 128, 25, 0.16);
+  --primary-fg: #1D2021;
+  --text: #EBDBB2;
+  --text-2: #BDAE93;
+  --text-gray: #A89984;
+  --heading: #FBF1C7;
+  --border: #504945;
+  --hairline: rgba(235, 219, 178, 0.10);
+  --bg: #282828;
+  --surface: #32302F;
+  --canvas: #1D2021;
+  --shadow: 0 12px 36px rgba(12, 10, 8, 0.50), 0 0 0 1px rgba(235, 219, 178, 0.07);
+  --thead-bg: #32302F;
+  --paper-shadow: 0 0 0 1px #3C3836, 0 4px 16px rgba(12, 10, 8, 0.36);
+  --btn: #A89984;
+  --btn-hover: #FBF1C7;
+  --btn-bg-hover: rgba(235, 219, 178, 0.08);
+  --btn-bg-active: rgba(235, 219, 178, 0.14);
+  --scroll-thumb: rgba(235, 219, 178, 0.20);
+  --scroll-thumb-hover: rgba(235, 219, 178, 0.34);
+  --modal-bg: rgba(29, 32, 33, 0.72);
+  --hud-bg: rgba(60, 56, 54, 0.94);
+  --hud-fg: #FBF1C7;
+  --img-opacity: 0.88;
+  --danger: #FB4934;
+  --grid-line: #3C3836;
+  --grid-hit: rgba(250, 189, 47, 0.26);
+  --grid-range: rgba(254, 128, 25, 0.20);
+  --code-bg: #1D2021;
+  --code-inline-bg: rgba(235, 219, 178, 0.09);
+  --hl-comment: #928374;
+  --hl-keyword: #FB4934;
+  --hl-string: #B8BB26;
+  --hl-number: #D3869B;
+  --hl-title: #FABD2F;
+  --hl-type: #FE8019;
+  --hl-tag: #8EC07C;
+  --hl-add-bg: rgba(184, 187, 38, 0.16);
+  --hl-del-bg: rgba(251, 73, 52, 0.18);
+}
+
+/* JS 生效前按系统偏好兜底，避免闪白 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --bg: #131415;
-    --text: #b5b5b8;
+    --bg: #1C1C1E;
+    --text: #D0CEC8;
   }
 }
 
@@ -111,6 +350,7 @@ body {
   overflow: hidden;
 }
 button, input { font: inherit; color: inherit; }
+::selection { background: var(--primary-alpha); }
 
 /* 细滚动条 */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -138,7 +378,7 @@ button, input { font: inherit; color: inherit; }
 .side-title {
   flex: none;
   margin: 16px 24px 14px; /* 与右侧按钮同一行（按钮 top 10px、高 32px） */
-  color: var(--text);
+  color: var(--heading);
   font-weight: 600;
   word-break: break-all;
   display: -webkit-box;
@@ -230,7 +470,7 @@ html.calm .stage::before { opacity: 0 !important; }
 .fab-left { left: calc(var(--side-width) + 10px); }
 .fab-right { right: 12px; }
 .fab-actions { display: flex; gap: 2px; }
-html.calm .fab:not(:focus-within) { opacity: 0; pointer-events: none; }
+html.calm:not(.theme-open) .fab:not(:focus-within) { opacity: 0; pointer-events: none; }
 .fab-btn {
   display: inline-flex;
   align-items: center;
@@ -247,10 +487,158 @@ html.calm .fab:not(:focus-within) { opacity: 0; pointer-events: none; }
   transition: background 0.15s, color 0.15s;
 }
 .fab-btn:hover { color: var(--btn-hover); background: var(--btn-bg-hover); }
-.fab-btn:active { background: var(--btn-bg-active); }
+.fab-btn:active, .fab-btn.active { color: var(--btn-hover); background: var(--btn-bg-active); }
 .fab-btn:focus-visible { box-shadow: 0 0 0 2px var(--primary-alpha); }
 .zoom-pill { padding: 0 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .zoom-pill[hidden] { display: none; }
+
+/* ---------- 七大经典阅读主题浮层（4 浅 + 3 深卡片 + 跟随系统开关） ---------- */
+.theme-panel {
+  position: fixed;
+  top: 50px;
+  right: 12px;
+  z-index: 35;
+  width: min(312px, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  user-select: none;
+}
+.theme-panel[hidden] { display: none; }
+.theme-cards-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.theme-cards-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.theme-cards-row.is-dark-row {
+  grid-template-columns: repeat(3, 1fr);
+}
+.theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 9px 4px 8px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 11px;
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.theme-card:hover { transform: translateY(-1px); border-color: var(--border); }
+.theme-card:active { transform: scale(0.96); }
+.theme-card:focus-visible { box-shadow: 0 0 0 2px var(--primary-alpha); }
+.theme-card.is-selected {
+  border-color: var(--card-accent, var(--primary));
+  box-shadow: 0 0 0 1px var(--card-accent, var(--primary));
+}
+.theme-card-aa {
+  font-family: ui-serif, Georgia, 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.theme-card-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 62%;
+  margin: 1px 0 2px;
+}
+.theme-card-line {
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.24;
+}
+.theme-card-line.is-short { width: 66%; }
+.theme-card-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0.92;
+  white-space: nowrap;
+}
+.theme-card-check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--card-accent, var(--primary));
+  color: var(--card-accent-fg, var(--primary-fg));
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.theme-card-check svg { width: 10px; height: 10px; stroke-width: 2.6; }
+.theme-card.is-selected .theme-card-check { opacity: 1; transform: scale(1); }
+
+.theme-divider {
+  height: 1px;
+  margin: 11px 0 9px;
+  background: var(--hairline);
+}
+.theme-follow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 5px 4px 3px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: background 0.14s ease;
+}
+.theme-follow:hover { background: var(--btn-bg-hover); }
+.theme-follow:focus-visible { box-shadow: 0 0 0 2px var(--primary-alpha); }
+.theme-follow-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.theme-follow-title { color: var(--heading); font-size: 13px; font-weight: 500; line-height: 1.3; }
+.theme-follow-sub { color: var(--text-gray); font-size: 11.5px; line-height: 1.3; }
+.theme-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 21px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background 0.18s ease;
+}
+.theme-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.theme-follow[aria-checked='true'] .theme-switch { background: var(--primary); }
+.theme-follow[aria-checked='true'] .theme-switch::after {
+  transform: translateX(15px);
+  background: var(--primary-fg);
+}
 
 /* 提示 */
 .hud {
@@ -261,7 +649,7 @@ html.calm .fab:not(:focus-within) { opacity: 0; pointer-events: none; }
   padding: 5px 12px;
   border-radius: 8px;
   background: var(--hud-bg);
-  color: #f2f2f3;
+  color: var(--hud-fg);
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   opacity: 0;
@@ -285,7 +673,7 @@ html.calm .fab:not(:focus-within) { opacity: 0; pointer-events: none; }
 .home-name {
   margin: 0 0 36px;
   padding-left: 0.4em; /* 抵消末字后的字距，视觉居中 */
-  color: var(--text);
+  color: var(--heading);
   font-size: 40px;
   font-weight: 300;
   letter-spacing: 0.4em;
@@ -478,7 +866,7 @@ section.docx p { min-height: 1lh; }
 /* .doc 纯文本 */
 .text-read { color: var(--text); white-space: pre-wrap; word-break: break-word; line-height: 1.75; }
 .text-read p { margin: 0 0 0.7em; min-height: 1em; }
-.text-read h2, .text-read h3, .text-read h4 { margin: 1.4em 0 0.6em; color: var(--text); line-height: 1.4; }
+.text-read h2, .text-read h3, .text-read h4 { margin: 1.4em 0 0.6em; color: var(--heading); line-height: 1.4; }
 .text-read h2 { font-size: 1.5em; }
 .text-read h3 { font-size: 1.25em; }
 .text-read h4 { font-size: 1.1em; }
@@ -497,7 +885,7 @@ section.docx p { min-height: 1lh; }
 @media (min-width: 1660px) { .md-read { max-width: 1200px; } }
 .md-read > :first-child { margin-top: 0 !important; }
 .md-read :is(p, ul, ol, blockquote, pre, details, .md-table, .md-code, dl) { margin: 0 0 1em; }
-.md-read :is(h1, h2, h3, h4, h5, h6) { margin: 1.6em 0 0.7em; color: var(--text); font-weight: 600; line-height: 1.35; scroll-margin-top: 24px; }
+.md-read :is(h1, h2, h3, h4, h5, h6) { margin: 1.6em 0 0.7em; color: var(--heading); font-weight: 600; line-height: 1.35; scroll-margin-top: 24px; }
 .md-read h1 { font-size: 2em; padding-bottom: 0.3em; border-bottom: 1px solid var(--hairline); }
 .md-read h2 { font-size: 1.5em; padding-bottom: 0.3em; border-bottom: 1px solid var(--hairline); }
 .md-read h3 { font-size: 1.25em; }
@@ -506,7 +894,7 @@ section.docx p { min-height: 1lh; }
 .md-read h6 { font-size: 0.9em; color: var(--text-gray); }
 .md-read a[href] { color: var(--primary); text-decoration: none; }
 .md-read a[href]:hover { text-decoration: underline; }
-.md-read strong { font-weight: 600; }
+.md-read strong { color: var(--heading); font-weight: 600; }
 .md-read :is(ul, ol) { padding-left: 2em; }
 .md-read li + li, .md-read li > :is(ul, ol) { margin-top: 0.25em; }
 .md-read li > :is(ul, ol) { margin-bottom: 0; }
@@ -697,7 +1085,7 @@ section.docx p { min-height: 1lh; }
   padding: 4px 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--bg);
+  background: var(--surface);
   box-shadow: var(--shadow);
   color: var(--text-gray);
   font-size: 12.5px;
@@ -759,7 +1147,7 @@ section.docx p { min-height: 1lh; }
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--bg);
+  background: var(--surface);
   box-shadow: var(--shadow);
   color: var(--text);
   font-size: 13px;
@@ -781,7 +1169,7 @@ section.docx p { min-height: 1lh; }
 .filter-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .filter-btn { padding: 4px 14px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text); font-size: 13px; cursor: pointer; }
 .filter-btn:hover { background: var(--btn-bg-hover); }
-.filter-ok { border-color: var(--primary); background: var(--primary); color: #fff; }
+.filter-ok { border-color: var(--primary); background: var(--primary); color: var(--primary-fg); }
 .filter-ok:hover { background: var(--primary-hover); }
 
 .search-panel {
@@ -796,7 +1184,7 @@ section.docx p { min-height: 1lh; }
   padding: 6px 6px 6px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--bg);
+  background: var(--surface);
   box-shadow: var(--shadow);
   color: var(--text-gray);
 }
@@ -808,7 +1196,7 @@ section.docx p { min-height: 1lh; }
 .search-close svg { width: 16px; height: 16px; }
 
 @media print {
-  .side, .fab, .hud { display: none !important; }
+  .side, .fab, .hud, .theme-panel { display: none !important; }
   .stage { left: 0; position: static; }
 }
 

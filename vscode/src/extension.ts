@@ -32,7 +32,7 @@ const OPTION_VIEW: Record<string, string> = {
   oga: 'suyue.audioOption',
 };
 // webview 的 localStorage 不保证跨会话保留，主题和侧栏开合交给扩展存
-const PREF_KEYS = ['anyue.theme', 'anyue.side'];
+const PREF_KEYS = ['anyue.theme', 'anyue.theme.follow', 'anyue.theme.light', 'anyue.theme.dark', 'anyue.side'];
 const POS_KEY = 'positions';
 const POS_LIMIT = 200;
 

@@ -5,7 +5,7 @@ import { detect, KIND_LABEL, loaders, sizeText } from '../../src/formats';
 import type { Linker, Viewer } from '../../src/renderers/types';
 import { createShell, scopedShell } from '../../src/shell';
 import type { ReadState } from '../../src/store';
-import { initTheme, onThemeChange, setHostDark, THEME_LABEL } from '../../src/theme';
+import { initTheme, onThemeChange, setFollowSystemLabel, setHostDark } from '../../src/theme';
 import { el } from '../../src/ui';
 import { attachZoom } from '../../src/zoom';
 import { renderAudio } from './media';
@@ -43,7 +43,7 @@ try {
 }
 
 // “跟随系统”在这里是跟随 VS Code 的主题
-THEME_LABEL.system = '跟随 VS Code';
+setFollowSystemLabel('跟随 VS Code');
 initTheme();
 const hostDark = () => {
   const c = document.body.classList;

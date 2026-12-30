@@ -1,7 +1,7 @@
 import { parseAsync, renderDocument } from 'docx-preview';
-import { darkColor, parseColor } from '../color';
+import { createPalette, parseColor, themeColor } from '../color';
 import type { OutlineItem } from '../shell';
-import { isDark } from '../theme';
+import { getTheme } from '../theme';
 import { openLightbox } from '../lightbox';
 import { el } from '../ui';
 import { cssZoom } from '../zoom';
@@ -58,10 +58,12 @@ function headingLevels(styles: DocStyle[]): Map<string, number> {
 const SIDES = ['top', 'right', 'bottom', 'left'];
 
 /**
- * 智能深色：把文字、底纹、边框的实际颜色逐个重映射（见 color.ts），图片不动。
+ * 智能主题适配：按当前主题的纸面与墨色把文字、底纹、边框的实际颜色逐个重映射（见 color.ts），图片不动。
  * 先统一读取再统一写入，避免读写交替导致反复样式计算。
  */
-function applyDark(root: HTMLElement) {
+function applyTheme(root: HTMLElement) {
+  const theme = getTheme();
+  const palette = createPalette(theme.bg, theme.text, theme.isDark);
   const nodes = [...root.querySelectorAll<HTMLElement>('section.docx, section.docx *')].filter(
     (n) => !(n instanceof HTMLImageElement) && !n.closest('svg'),
   );
@@ -70,17 +72,17 @@ function applyDark(root: HTMLElement) {
     const borders = SIDES.map((s) => (cs.getPropertyValue(`border-${s}-style`) !== 'none' ? cs.getPropertyValue(`border-${s}-color`) : ''));
     return { n, color: cs.color, bg: cs.backgroundColor, borders };
   });
-  const dark = (c: string, role: 'text' | 'fill' = 'fill') => {
+  const map = (c: string, role: 'text' | 'fill' = 'fill') => {
     const rgba = parseColor(c);
-    return rgba && rgba[3] > 0 ? darkColor(rgba, role) : '';
+    return rgba && rgba[3] > 0 ? themeColor(rgba, palette, role) : '';
   };
   for (const { n, color, bg, borders } of plans) {
-    const c = dark(color, 'text');
+    const c = map(color, 'text');
     if (c) n.style.color = c;
-    const b = dark(bg);
+    const b = map(bg);
     if (b) n.style.backgroundColor = b;
     borders.forEach((bc, i) => {
-      const d = bc && dark(bc);
+      const d = bc && map(bc);
       if (d) n.style.setProperty(`border-${SIDES[i]}-color`, d);
     });
   }
@@ -115,8 +117,8 @@ export const renderDocx: Renderer = async (data, { host, shell, saved }) => {
     body.replaceChildren(...nodes);
     fixFonts(body);
     fitLayout(body, doc, read);
-    if (isDark()) applyDark(body);
-    // 在深色重映射之后拆分，前导符直接沿用已映射的文字颜色
+    applyTheme(body);
+    // 在主题重映射之后拆分，前导符直接沿用已映射的文字颜色
     if (read) fitEdgeTabs(body);
 
     // 目录：渲染后样式才有 cssName，按文档顺序收集标题段落
